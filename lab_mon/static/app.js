@@ -373,6 +373,20 @@ function renderDetails(guest) {
       || '<p class="small text-body-secondary mb-0">Brak wpisów usług dla tego gościa.</p>'}`;
 }
 
+function renderCollectors(collectors) {
+  const labels = {current: "Aktualne", partial: "Częściowe", stale: "Dane archiwalne",
+    waiting: "Oczekiwanie", unavailable: "Niedostępne", disabled: "Wyłączone", demo: "Demo"};
+  return Object.entries(collectors || {}).map(([key, value]) => {
+    const name = key === "history" ? "Historia" : "Discovery";
+    const style = value.state === "current" ? "success" :
+      ["partial", "stale", "unavailable"].includes(value.state) ? "warning" : "secondary";
+    const time = value.last_success ? new Date(value.last_success).toLocaleString("pl-PL") : "—";
+    return `<span class="source-status"><strong>${name}</strong>
+      <span class="badge text-bg-${style}">${html(labels[value.state] || "Nieznany")}</span>
+      <span class="text-body-secondary">Ostatni odczyt: ${html(time)}</span></span>`;
+  }).join("");
+}
+
 async function refresh() {
   if (refreshing) return;
   refreshing = true;
@@ -394,16 +408,20 @@ async function refresh() {
     filter.replaceChildren(new Option("Wszystkie źródła", ""), ...data.sources.map(source => new Option(source.label, source.id)));
     filter.value = data.sources.some(source => source.id === previous) ? previous : "";
     byId("sources").innerHTML = data.sources.map(source => {
-      const label = source.error ? (source.collected_at ? "Dane archiwalne" : "Niedostępne") : "Połączono";
-      const detail = source.error || (source.collected_at ? new Date(source.collected_at).toLocaleString("pl-PL") : "");
+      const label = source.error ? (source.collected_at ? "Dane archiwalne" : "Niedostępne") : "Dane aktualne";
+      const last = source.collected_at ? new Date(source.collected_at).toLocaleString("pl-PL") : "—";
+      const detail = [source.error, `Ostatni udany odczyt: ${last}`].filter(Boolean).join(" · ");
       return `<span class="source-status"><strong>${html(source.label)}</strong>
         <span class="badge ${source.error ? "text-bg-warning" : "text-bg-success"}">${data.dashboard.demo ? "Demo" : label}</span>
         <span class="text-body-secondary">${html(detail)}</span></span>`;
     }).join("");
+    byId("collectors").innerHTML = renderCollectors(data.collectors);
     text("poll-status", data.dashboard.demo ? "Dane demonstracyjne" : `Odświeżanie co ${data.dashboard.refresh_seconds} s`);
     render();
   } catch {
-    text("poll-status", "Dashboard nie może pobrać danych.");
+    text("poll-status", "Dashboard nie może pobrać danych. Widoczne dane mogą być archiwalne.");
+    byId("collectors").textContent = "Stan kolektorów niedostępny.";
+    byId("sources").textContent = "Brak aktualnego odczytu źródeł.";
   } finally {
     byId("refresh").disabled = false;
     refreshing = false;

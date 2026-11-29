@@ -14,6 +14,7 @@ from .config import load_settings
 from .discovery import Discovery, demo_discovery, initial_result
 from .history import History, RANGES, demo_history
 from .proxmox import Snapshot
+from .operations import collector_status
 
 
 ASSETS = {
@@ -40,7 +41,9 @@ def create_app(snapshot, history=None, discovery=None):
             body = b"ok"
         elif path == "/api/snapshot":
             content_type = "application/json; charset=utf-8"
-            body = json.dumps(snapshot.get(), ensure_ascii=False).encode()
+            result = snapshot.get()
+            result = {**result, "collectors": collector_status(snapshot.settings, history, discovery)}
+            body = json.dumps(result, ensure_ascii=False).encode()
         elif path == "/api/history":
             status, result = read_history(snapshot.settings, history, environ.get("QUERY_STRING", ""))
             content_type = "application/json; charset=utf-8"

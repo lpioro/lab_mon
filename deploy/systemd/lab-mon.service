@@ -1,0 +1,28 @@
+[Unit]
+Description=Lab Mon - Proxmox dashboard
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=labmon
+Group=labmon
+WorkingDirectory=/opt/lab_mon
+EnvironmentFile=/opt/lab_mon/.env
+Environment=LAB_MON_CONFIG=/opt/lab_mon/config/config.toml
+Environment=LAB_MON_HISTORY_DB=/var/lib/lab-mon/history.sqlite3
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/lab_mon/.venv/bin/python -m lab_mon
+Restart=on-failure
+RestartSec=10
+StateDirectory=lab-mon
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
