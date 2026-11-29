@@ -5,7 +5,7 @@ import logging
 import sqlite3
 import time
 
-from .proxmox import APIError
+from .proxmox import APIError, timestamp
 
 
 RANGES = {
@@ -32,6 +32,7 @@ class History:
         self.settings = settings
         self.labels = {source.id: source.label for source in sources}
         self.clients = clients
+        self.status = {"state": "waiting", "last_success": None}
         settings.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with closing(self.connect()) as db, db:
             db.execute("PRAGMA journal_mode=WAL")
@@ -63,17 +64,21 @@ class History:
             try:
                 self.sample()
             except (OSError, sqlite3.Error):
+                self.status = {**self.status, "state": "unavailable"}
                 LOG.warning("Nie udało się zapisać próbek historii Lab Mon.")
             time.sleep(max(1, self.settings.interval_seconds - (time.monotonic() - started)))
 
     def sample(self):
         rows = []
+        errors = 0
         for source, client in self.clients.items():
             if client is None:
+                errors += 1
                 continue
             try:
                 nodes = client.node_metrics()
             except APIError:
+                errors += 1
                 continue
             now = int(time.time())
             for node in nodes:
@@ -91,6 +96,8 @@ class History:
         with closing(self.connect()) as db, db:
             db.executemany("INSERT OR IGNORE INTO samples VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
             db.execute("DELETE FROM samples WHERE ts < ?", (cutoff,))
+        state = "unavailable" if errors and not rows else "partial" if errors else "current"
+        self.status = {"state": state, "last_success": timestamp() if rows or not errors else self.status["last_success"]}
 
     def query(self, span, source, node):
         duration, bucket = RANGES[span]

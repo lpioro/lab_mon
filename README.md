@@ -173,3 +173,41 @@ Testy lokalne
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Start systemowy (venv na Linux)
+
+Przykładowa jednostka: `deploy/systemd/lab-mon.service`. Zakłada instalację
+w `/opt/lab_mon`, istniejące konto systemowe `labmon` i działające venv.
+Przed instalacją dopasuj ścieżki oraz konto do swojej instancji. Katalog kodu
+powinien być tylko do odczytu dla konta usługi, a pliki konfiguracji i CA
+czytelne dla tego konta. Plik `.env` z sekretami zabezpiecz uprawnieniami 0600
+i pozostaw pod kontrolą administratora. Systemd wczytuje go bezpośrednio.
+
+Domyślnie dashboard nasłuchuje na 127.0.0.1:8080. Dostęp z LAN skonfiguruj
+przez uwierzytelniony reverse proxy. Nie uruchamiaj jednocześnie wersji
+ręcznej i jednostki na tym samym porcie.
+
+Przed pierwszym startem zatrzymaj ręcznie uruchomioną instancję i wykonaj
+kopię dotychczasowej bazy SQLite. Jeśli istnieje historia, przenieś ją
+(przy zatrzymanym procesie) do `/var/lib/lab-mon/history.sqlite3` z prawami
+zapisu dla konta labmon. Nie nadpisuj istniejącej bazy.
+
+Po przygotowaniu lokalnego konta, konfiguracji i ścieżek:
+
+```bash
+sudo install -m 0644 deploy/systemd/lab-mon.service /etc/systemd/system/lab-mon.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now lab-mon
+systemctl status lab-mon
+journalctl -u lab-mon -n 50
+curl --fail http://127.0.0.1:8080/healthz
+```
+
+Wycofanie: `sudo systemctl disable --now lab-mon`. Dane pozostają w katalogu
+stanu. Docker Compose nadal jest niezależną alternatywą wdrożenia.
+
+Dashboard pokazuje stan źródeł oraz kolektorów historii i discovery.
+Wskaźniki kolektorów nie wykonują dodatkowych zapytań sieciowych.
+Odpowiedź /healthz nadal potwierdza działanie procesu HTTP, nie dostępność
+Proxmoxa. Stan archiwalny kolektora oznacza przekroczenie dwukrotności
+skonfigurowanego odstępu od ostatniego odczytu.
