@@ -5,6 +5,7 @@ from ipaddress import IPv4Network, IPv6Network, ip_network
 import os
 import re
 import tomllib
+from .service_health import validate
 
 
 @dataclass(frozen=True)
@@ -181,9 +182,18 @@ def load_settings(path: Path, *, demo: bool = False) -> Settings:
                 or not all(isinstance(entry.get(key, ""), str) for key in ("source", "name", "endpoint", "note"))
                 or not entry["name"].strip() or not any(source.id == entry["source"] for source in sources)):
             raise ValueError(f"Nieprawidłowa konfiguracja usługi nr {index}.")
+        health = entry.get("health_check", False)
+        expected = entry.get("health_expected", 200)
+        if type(health) is not bool or type(expected) is not int or not 100 <= expected <= 599:
+            raise ValueError(f"Nieprawidłowy health check usługi nr {index}.")
+        if health:
+            validate(entry.get("endpoint", ""))
         services.append({
             "source": entry["source"], "vmid": vmid, "name": entry["name"],
             "endpoint": entry.get("endpoint", ""), "depends_on": depends_on, "note": entry.get("note", ""),
+            "health_check": health, "health_expected": expected,
         })
+    if sum(s["health_check"] for s in services) > 16:
+        raise ValueError("Maksymalnie 16 monitorowanych usług.")
     return Settings(dashboard, tuple(sources), services, timeout, options.get("read_guest_networks", True),
                     history, tuple(source_configuration), discovery)

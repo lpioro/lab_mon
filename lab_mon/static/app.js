@@ -67,7 +67,8 @@ function appearanceValues() {
 function addSettingsEntry(kind, values = {}) {
   const entry = byId(kind + "-template").content.firstElementChild.cloneNode(true);
   for (const field of entry.querySelectorAll("input, textarea")) {
-    const value = values[field.name] ?? "";
+    const value = values[field.name] ?? (field.name === "health_expected" ? 200 : "");
+    if (field.type === "checkbox") { field.checked = value === true; continue; }
     field.value = Array.isArray(value) ? value.join(", ") : value;
     if (Array.isArray(value)) {
       entry.dataset.dependencies = JSON.stringify(value);
@@ -142,6 +143,8 @@ function collectEntries(id) {
           : field.value.split(",").map(item => item.trim()).filter(Boolean);
         return [field.name, values];
       }
+      if (field.type === "checkbox") return [field.name, field.checked];
+      if (field.name === "health_expected") return [field.name, Number(field.value)];
       return [field.name, field.value.trim()];
     })));
 }
@@ -387,7 +390,30 @@ function renderCollectors(collectors) {
   }).join("");
 }
 
+async function refreshServiceHealth() {
+  const panel = byId("service-health");
+  try {
+    const response = await fetch("/api/service-health");
+    if (!response.ok) throw new Error("HTTP");
+    const rows = await response.json();
+    panel.hidden = !rows.length;
+    byId("service-health-results").innerHTML = rows.map(row => {
+      const stale = row.checked_at && Date.now() - Date.parse(row.checked_at) > 120000;
+      const state = stale ? "STALE" : row.state.toUpperCase();
+      const style = stale ? "secondary" : row.state === "up" ? "success" : row.state === "down" ? "danger" : "secondary";
+      return '<div class="d-flex flex-wrap gap-2 align-items-center py-1"><strong>' + html(row.name) +
+        '</strong><span class="badge text-bg-' + style + '">' + html(state) +
+        '</span><span class="small text-body-secondary">' + html(row.code ?? "—") + ' · ' +
+        html(row.latency_ms == null ? "—" : row.latency_ms + " ms") + ' · ' +
+        html(row.checked_at ? new Date(row.checked_at).toLocaleString("pl-PL") : "Oczekiwanie") + '</span></div>';
+    }).join("");
+  } catch {
+    byId("service-health-results").textContent = "Stan usług niedostępny.";
+  }
+}
+
 async function refresh() {
+  void refreshServiceHealth();
   if (refreshing) return;
   refreshing = true;
   clearTimeout(timer);

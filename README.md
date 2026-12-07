@@ -211,3 +211,14 @@ Wskaźniki kolektorów nie wykonują dodatkowych zapytań sieciowych.
 Odpowiedź /healthz nadal potwierdza działanie procesu HTTP, nie dostępność
 Proxmoxa. Stan archiwalny kolektora oznacza przekroczenie dwukrotności
 skonfigurowanego odstępu od ostatniego odczytu.
+
+## Service Health
+
+W istniejącym bloku `[[services]]` ustaw endpoint HTTP(S), `health_check = true`
+i opcjonalnie `health_expected = 200`. Domyślnie monitoring jest wyłączony.
+Kolektor sprawdza do 16 jawnie skonfigurowanych usług co 60 sekund, z limitem
+czasu operacji sieciowej 3 s. Nie podąża za przekierowaniami, nie wysyła tokenów,
+weryfikuje TLS i nie zapisuje historii. Wynik zawiera kod HTTP, czas do nagłówków
+odpowiedzi i czas sprawdzenia. Demo nie wykonuje zapytań. Używaj wyłącznie
+endpointów GET bez skutków ubocznych. UP oznacza zgodność kodu, nie pełną
+sprawność aplikacji. Zmiana konfiguracji wymaga restartu.

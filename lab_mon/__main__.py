@@ -15,6 +15,7 @@ from .discovery import Discovery, demo_discovery, initial_result
 from .history import History, RANGES, demo_history
 from .proxmox import Snapshot
 from .operations import collector_status
+from .service_health import ServiceHealth
 
 
 ASSETS = {
@@ -28,7 +29,7 @@ ASSETS = {
 }
 
 
-def create_app(snapshot, history=None, discovery=None):
+def create_app(snapshot, history=None, discovery=None, service_health=None):
     static = Path(__file__).parent / "static"
 
     def app(environ, start_response):
@@ -44,6 +45,9 @@ def create_app(snapshot, history=None, discovery=None):
             result = snapshot.get()
             result = {**result, "collectors": collector_status(snapshot.settings, history, discovery)}
             body = json.dumps(result, ensure_ascii=False).encode()
+        elif path == "/api/service-health":
+            content_type = "application/json; charset=utf-8"
+            body = json.dumps(service_health.result if service_health else [], ensure_ascii=False).encode()
         elif path == "/api/history":
             status, result = read_history(snapshot.settings, history, environ.get("QUERY_STRING", ""))
             content_type = "application/json; charset=utf-8"
@@ -124,7 +128,11 @@ def main():
     if settings.discovery.enabled and not args.demo:
         discovery = Discovery(snapshot)
         discovery.start()
-    serve(create_app(snapshot, history, discovery), host=args.host, port=args.port, ident="Lab Mon")
+    service_health = None
+    if not args.demo and any(s.get("health_check") for s in settings.services):
+        service_health = ServiceHealth(settings.services)
+        service_health.start()
+    serve(create_app(snapshot, history, discovery, service_health), host=args.host, port=args.port, ident="Lab Mon")
 
 
 if __name__ == "__main__":
