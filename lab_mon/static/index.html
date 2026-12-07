@@ -41,6 +41,7 @@
 
       <div id="collectors" class="source-list my-3" aria-label="Stan kolektorów" role="status"></div>
 
+      <section id="service-health" class="card p-3 my-3" hidden aria-label="Service Health"><h2 class="h6">Service Health</h2><div id="service-health-results" role="status"></div></section>
       <div id="inventory-view">
       <section class="row row-cols-2 row-cols-xl-4 g-2 g-lg-3 my-3" aria-label="Podsumowanie">
         <div class="col"><div class="card metric"><span>Węzły</span><strong id="node-count">—</strong></div></div>
@@ -214,6 +215,8 @@
               <label class="form-label mb-0">VMID<input class="form-control form-control-sm" name="vmid" type="number" min="1" max="999999999" required></label>
               <label class="form-label mb-0">Nazwa<input class="form-control form-control-sm" name="name" required></label>
               <label class="form-label mb-0">Endpoint<input class="form-control form-control-sm" name="endpoint"></label>
+              <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="health_check"> Monitoruj HTTP</label>
+              <label class="form-label mb-0">Oczekiwany kod HTTP<input class="form-control form-control-sm" type="number" min="100" max="599" name="health_expected" value="200" required></label>
               <label class="form-label mb-0">Zależności (oddziel przecinkami)<input class="form-control form-control-sm" name="depends_on"></label>
               <label class="form-label mb-0">Notatka<textarea class="form-control form-control-sm" name="note" rows="2"></textarea></label>
             </div>
