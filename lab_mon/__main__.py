@@ -43,7 +43,7 @@ def create_app(snapshot, history=None, discovery=None, service_health=None):
         elif path == "/api/snapshot":
             content_type = "application/json; charset=utf-8"
             result = snapshot.get()
-            result = {**result, "collectors": collector_status(snapshot.settings, history, discovery)}
+            result = {**result, "collectors": collector_status(snapshot.settings, history, discovery, service_health)}
             body = json.dumps(result, ensure_ascii=False).encode()
         elif path == "/api/service-health":
             content_type = "application/json; charset=utf-8"
