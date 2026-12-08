@@ -40,15 +40,31 @@ class ServiceHealth:
     def __init__(self, services):
         self.targets = [s for s in services if s.get("health_check")]
         self.result = [{"name": s["name"], "state": "waiting"} for s in self.targets]
+        self.status = {
+            "state": "waiting", "last_success": None, "last_attempt": None,
+            "monitored": len(self.targets),
+        }
 
     def sample(self):
+        checked_at = datetime.now(timezone.utc).isoformat()
         self.result = [{"name": s["name"], **probe(s["endpoint"], s.get("health_expected", 200))}
                        for s in self.targets]
+        self.status = {
+            "state": "current", "last_success": checked_at, "last_attempt": checked_at,
+            "monitored": len(self.targets),
+        }
 
     def run(self):
         while True:
             started = time.monotonic()
-            self.sample()
+            try:
+                self.sample()
+            except Exception:  # Keep the dashboard alive if this background collector fails.
+                self.status = {
+                    "state": "unavailable", "last_success": self.status.get("last_success"),
+                    "last_attempt": datetime.now(timezone.utc).isoformat(),
+                    "monitored": len(self.targets),
+                }
             time.sleep(max(1, 60 - (time.monotonic() - started)))
 
     def start(self):
