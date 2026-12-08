@@ -19,10 +19,23 @@ class OperationsTests(unittest.TestCase):
 
     def test_disabled_and_unavailable(self):
         settings = SimpleNamespace(dashboard={"demo": False}, history=HistorySettings(),
-                                   discovery=DiscoverySettings())
+                                   discovery=DiscoverySettings(), services=[])
         status = collector_status(settings, None, None)
         self.assertEqual(status["history"]["state"], "unavailable")
         self.assertEqual(status["discovery"]["state"], "disabled")
+        self.assertEqual(status["service_health"]["state"], "disabled")
+
+    def test_service_health_status(self):
+        settings = SimpleNamespace(
+            dashboard={"demo": False}, history=HistorySettings(), discovery=DiscoverySettings(),
+            services=[{"health_check": True}],
+        )
+        collector = SimpleNamespace(status={
+            "state": "current", "last_success": datetime.now(timezone.utc).isoformat(), "monitored": 1,
+        })
+        status = collector_status(settings, None, None, collector)["service_health"]
+        self.assertEqual(status["state"], "current")
+        self.assertEqual(status["monitored"], 1)
 
     def test_freshness(self):
         now = datetime.now(timezone.utc)

@@ -1,13 +1,15 @@
 import io
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError
+from types import SimpleNamespace
 
 from lab_mon.__main__ import create_app
-from lab_mon.config import Source, load_settings
+from lab_mon.config import DiscoverySettings, HistorySettings, Source, load_settings
 from lab_mon.proxmox import APIError, Proxmox, Snapshot
 
 
@@ -120,6 +122,25 @@ class LabMonTests(unittest.TestCase):
             self.assertEqual(calls[-1][0], "405 Method Not Allowed")
             app({"PATH_INFO": "/bootstrap.min.css", "REQUEST_METHOD": "GET"}, respond)
             self.assertEqual(calls[-1][0], "200 OK")
+
+    def test_snapshot_includes_service_health_collector(self):
+        settings = SimpleNamespace(
+            dashboard={"demo": False}, history=HistorySettings(), discovery=DiscoverySettings(),
+            services=[{"health_check": True}],
+        )
+        snapshot = SimpleNamespace(settings=settings, get=lambda: {"dashboard": {"demo": False}})
+        health = SimpleNamespace(status={
+            "state": "current", "last_success": datetime.now(timezone.utc).isoformat(), "monitored": 1,
+        }, result=[])
+        app = create_app(snapshot, service_health=health)
+        calls = []
+        payload = json.loads(b"".join(app(
+            {"PATH_INFO": "/api/snapshot", "REQUEST_METHOD": "GET"},
+            lambda status, headers: calls.append((status, dict(headers))),
+        )))
+        self.assertEqual(calls[-1][0], "200 OK")
+        self.assertEqual(payload["collectors"]["service_health"]["state"], "current")
+        self.assertEqual(payload["collectors"]["service_health"]["monitored"], 1)
 
 
 if __name__ == "__main__":

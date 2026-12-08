@@ -17,10 +17,15 @@ class ServiceHealthTests(unittest.TestCase):
         self.assertEqual(health.result[0]["state"], "waiting")
         health.sample()
         self.assertEqual(health.result[0]["state"], "down")
+        self.assertEqual(health.status["state"], "current")
+        self.assertEqual(health.status["monitored"], 1)
+        self.assertIsNotNone(health.status["last_success"])
         health.sample()
         self.assertEqual(health.result[0]["state"], "up")
         self.assertNotIn("endpoint", health.result[0])
         client.request.assert_called_with("GET", "/health")
 
     def test_disabled(self):
-        self.assertEqual(ServiceHealth([{"name": "test"}]).result, [])
+        health = ServiceHealth([{"name": "test"}])
+        self.assertEqual(health.result, [])
+        self.assertEqual(health.status["monitored"], 0)

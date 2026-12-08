@@ -206,11 +206,17 @@ curl --fail http://127.0.0.1:8080/healthz
 Wycofanie: `sudo systemctl disable --now lab-mon`. Dane pozostają w katalogu
 stanu. Docker Compose nadal jest niezależną alternatywą wdrożenia.
 
-Dashboard pokazuje stan źródeł oraz kolektorów historii i discovery.
+Dashboard pokazuje stan źródeł oraz kolektorów historii, discovery i monitoringu HTTP usług.
 Wskaźniki kolektorów nie wykonują dodatkowych zapytań sieciowych.
 Odpowiedź /healthz nadal potwierdza działanie procesu HTTP, nie dostępność
 Proxmoxa. Stan archiwalny kolektora oznacza przekroczenie dwukrotności
 skonfigurowanego odstępu od ostatniego odczytu.
+
+Kolektor **Health checks** jest aktywny tylko, gdy co najmniej jeden wpis
+`[[services]]` ma `health_check = true`. Pokazuje liczbę monitorowanych usług
+i czas ostatniego ukończonego cyklu. Stan `Niedostępne` oznacza błąd samego
+cyklu kolektora; stan pojedynczej usługi pozostaje widoczny w panelu
+**Service Health**.
 
 ## Service Health
 
