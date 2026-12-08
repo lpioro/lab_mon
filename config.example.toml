@@ -35,5 +35,8 @@ source = "lab"
 vmid = 900
 name = "Przykładowa aplikacja"
 endpoint = "app.example.invalid:8080"
+# Aby aktywnie sprawdzać usługę, podaj pełny URL HTTP(S), np. "http://192.168.0.59:5678/healthz".
+# health_check = true
+# health_expected = 200
 depends_on = ["Przykładowa baza"]
 note = "Wpis opisowy. Zastąp własną konfiguracją lub usuń."
