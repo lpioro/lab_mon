@@ -11,7 +11,7 @@ def freshness(status, interval):
     return result
 
 
-def collector_status(settings, history, discovery):
+def collector_status(settings, history, discovery, service_health=None):
     def state(config, collector, status):
         if settings.dashboard["demo"]:
             return {"state": "demo", "last_success": None}
@@ -29,7 +29,17 @@ def collector_status(settings, history, discovery):
                   "partial" if result.get("source_errors") else "current"),
         "last_success": scanned,
     }
+    health_enabled = any(service.get("health_check") for service in settings.services)
+    if settings.dashboard["demo"]:
+        health_status = {"state": "demo", "last_success": None}
+    elif not health_enabled:
+        health_status = {"state": "disabled", "last_success": None}
+    elif service_health is None:
+        health_status = {"state": "unavailable", "last_success": None}
+    else:
+        health_status = freshness(service_health.status, 60)
     return {
         "history": state(settings.history, history, history_status),
         "discovery": state(settings.discovery, discovery, discovery_status),
+        "service_health": health_status,
     }
