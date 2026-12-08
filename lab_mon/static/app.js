@@ -380,13 +380,14 @@ function renderCollectors(collectors) {
   const labels = {current: "Aktualne", partial: "Częściowe", stale: "Dane archiwalne",
     waiting: "Oczekiwanie", unavailable: "Niedostępne", disabled: "Wyłączone", demo: "Demo"};
   return Object.entries(collectors || {}).map(([key, value]) => {
-    const name = key === "history" ? "Historia" : "Discovery";
+    const names = {history: "Historia", discovery: "Discovery", service_health: "Health checks"};
+    const name = names[key] || key;
     const style = value.state === "current" ? "success" :
       ["partial", "stale", "unavailable"].includes(value.state) ? "warning" : "secondary";
     const time = value.last_success ? new Date(value.last_success).toLocaleString("pl-PL") : "—";
     return `<span class="source-status"><strong>${name}</strong>
       <span class="badge text-bg-${style}">${html(labels[value.state] || "Nieznany")}</span>
-      <span class="text-body-secondary">Ostatni odczyt: ${html(time)}</span></span>`;
+      <span class="text-body-secondary">Ostatni odczyt: ${html(time)}${value.monitored != null ? ` · usługi: ${html(value.monitored)}` : ""}</span></span>`;
   }).join("");
 }
 
