@@ -10,6 +10,7 @@ from urllib.parse import parse_qs
 
 from waitress import serve
 
+from . import cloudflare
 from .config import load_settings
 from .discovery import Discovery, demo_discovery, initial_result
 from .history import History, RANGES, demo_history
@@ -29,7 +30,7 @@ ASSETS = {
 }
 
 
-def create_app(snapshot, history=None, discovery=None, service_health=None):
+def create_app(snapshot, history=None, discovery=None, service_health=None, cf=None):
     static = Path(__file__).parent / "static"
 
     def app(environ, start_response):
@@ -45,6 +46,9 @@ def create_app(snapshot, history=None, discovery=None, service_health=None):
             result = snapshot.get()
             result = {**result, "collectors": collector_status(snapshot.settings, history, discovery, service_health)}
             body = json.dumps(result, ensure_ascii=False).encode()
+        elif path == "/api/cloudflare":
+            content_type = "application/json; charset=utf-8"
+            body = json.dumps(cloudflare.report(cf, snapshot.settings.dashboard["demo"])).encode()
         elif path == "/api/service-health":
             content_type = "application/json; charset=utf-8"
             body = json.dumps(service_health.result if service_health else [], ensure_ascii=False).encode()
@@ -132,7 +136,8 @@ def main():
     if not args.demo and any(s.get("health_check") for s in settings.services):
         service_health = ServiceHealth(settings.services)
         service_health.start()
-    serve(create_app(snapshot, history, discovery, service_health), host=args.host, port=args.port, ident="Lab Mon")
+    cf = cloudflare.configure(os.environ, args.demo)
+    serve(create_app(snapshot, history, discovery, service_health, cf), host=args.host, port=args.port, ident="Lab Mon")
 
 
 if __name__ == "__main__":

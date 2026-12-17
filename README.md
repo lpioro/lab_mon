@@ -228,3 +228,34 @@ weryfikuje TLS i nie zapisuje historii. Wynik zawiera kod HTTP, czas do nagłów
 odpowiedzi i czas sprawdzenia. Demo nie wykonuje zapytań. Używaj wyłącznie
 endpointów GET bez skutków ubocznych. UP oznacza zgodność kodu, nie pełną
 sprawność aplikacji. Zmiana konfiguracji wymaga restartu.
+
+## Cloudflare Tunnel (opcjonalnie)
+
+Panel pokazuje wszystkie nieusunięte tunele cloudflared na jednym koncie.
+Utwórz token API z uprawnieniem **Account → Cloudflare Tunnel → Read**
+wyłącznie dla tego konta. Nie używaj tokenu uruchomieniowego tunelu.
+Ustaw w lokalnym pliku środowiska procesu (Compose używa `.env`, prawa 0600):
+
+```dotenv
+LAB_MON_CF_ACCOUNT_ID='<32 znaki hex identyfikatora konta>'
+LAB_MON_CF_API_TOKEN='<token API tylko do odczytu>'
+```
+
+Po aktualizacji kodu uruchom ponownie usługę lub odtwórz kontener z nowym
+obrazem. Weryfikacja w LAN: `curl -fsS http://127.0.0.1:8080/api/cloudflare`.
+Bez obu ustawień panel pozostaje ukryty. Błędna lub częściowa konfiguracja
+daje stan `misconfigured`. Tryb `--demo` używa fikcyjnych danych bez połączeń.
+Nazwy tuneli są widoczne w dashboardzie i API. Ogranicz dostęp do zaufanej sieci.
+
+Kolektor odpytuje GET /accounts/{account_id}/cfd_tunnel w tle co 60 s po
+zakończeniu cyklu (100 rekordów na stronę, maks. 100 stron, timeout 5 s
+na operację sieciową). Odczyt dashboardu korzysta z pamięci procesu.
+`unavailable` oznacza błąd API, np. 403 lub 429. Poprzedni wynik pozostaje
+widoczny z czasem odczytu. Po 120 s bez aktualizacji poprawny wynik staje
+się archiwalny (`stale`). Brak historii i automatycznych zmian w Cloudflare.
+
+- `down` i zero połączeń: sprawdź host, usługę cloudflared oraz jej logi.
+  Cloudflare może wtedy zwracać HTTP 530 z komunikatem 1033.
+- `degraded`: sprawdź połączenia konektora. `inactive`: tunel jeszcze się nie połączył.
+- `healthy`: sprawdź dodatkowo publiczny URL w **Service Health**.
+  Stan tunelu sam w sobie nie potwierdza działania aplikacji.

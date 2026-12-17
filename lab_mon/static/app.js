@@ -413,10 +413,40 @@ async function refreshServiceHealth() {
   }
 }
 
+async function refreshCloudflare() {
+  const panel = byId("cf-panel");
+  const date = value => value ? new Date(value).toLocaleString("pl-PL") : "—";
+  try {
+    const response = await fetch("/api/cloudflare", {cache: "no-store", signal: AbortSignal.timeout(10000)});
+    if (!response.ok) throw new Error();
+    const {state, tunnels, last_success, error} = await response.json();
+    panel.hidden = state === "disabled";
+    if (panel.hidden) return;
+    const labels = {demo: "Dane demonstracyjne", current: "Dane aktualne", waiting: "Pierwszy odczyt…",
+      stale: "Dane archiwalne", unavailable: "Brak aktualnych danych",
+      misconfigured: "Sprawdź LAB_MON_CF_ACCOUNT_ID i LAB_MON_CF_API_TOKEN"};
+    const archive = state === "unavailable" || state === "stale";
+    byId("cf-summary").classList.toggle("text-danger", archive || state === "misconfigured");
+    text("cf-summary", [labels[state], error, last_success && "Ostatni odczyt " + date(last_success),
+      state === "current" && !tunnels.length && "Brak tuneli"].filter(Boolean).join(" · "));
+    const colors = {healthy: "success", down: "danger", degraded: "warning", inactive: "secondary"};
+    byId("cf-list").innerHTML = tunnels.length ? `<table class="table table-sm mt-2 mb-0">
+      <thead><tr><th>Tunel</th><th>Stan</th><th>Połączenia</th><th>Utrata łączności</th></tr></thead>
+      <tbody>${tunnels.map(row => `<tr><th scope="row">${html(row.name)}</th>
+        <td><span class="badge text-bg-${archive ? "secondary" : colors[row.status] || "secondary"}">${html(row.status)}</span></td>
+        <td>${html(row.connections ?? "—")}</td><td>${html(date(row.inactive_at))}</td></tr>`).join("")}</tbody></table>` : "";
+  } catch {
+    panel.hidden = false;
+    text("cf-summary", "Nie udało się pobrać stanu tuneli.");
+    text("cf-list", "");
+  }
+}
+
 async function refresh() {
   void refreshServiceHealth();
   if (refreshing) return;
   refreshing = true;
+  void refreshCloudflare();
   clearTimeout(timer);
   byId("refresh").disabled = true;
   text("poll-status", "Pobieranie danych…");
