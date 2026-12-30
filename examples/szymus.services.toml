@@ -1,0 +1,19 @@
+# Append to config.toml after adapting source, vmid and the internal address.
+# External dependencies are descriptive. Only the local health URL is polled.
+[[services]]
+source = "lab"
+vmid = 900
+name = "WalleeGuard Gateway"
+endpoint = "http://192.0.2.10:8787/health"
+health_check = true
+health_expected = 200
+depends_on = ["OpenAI"]
+note = "Local process readiness only. Check policy and upstream separately."
+
+[[services]]
+source = "lab"
+vmid = 900
+name = "Szymus Chat - tunnel ingress"
+endpoint = "https://gateway.example.invalid/v1/responses"
+depends_on = ["WalleeGuard Gateway"]
+note = "Cloudflare Worker via cloudflared. POST only. Keep credentials outside inventory."
